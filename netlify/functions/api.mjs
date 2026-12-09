@@ -4,7 +4,7 @@ export const config={path:"/api"};
 const TYPES={gherkin:{cost:100,daily:5},cornichon:{cost:250,daily:15},spear:{cost:600,daily:42},half:{cost:1200,daily:96},barrel:{cost:3000,daily:270}};
 const DAY=60000,DAYS=30,ROLES=['player','facilitator','admin'];
 const st=n=>getStore({name:n,consistency:'strong'});
-const U=()=>st('pj-users'),C=()=>st('pj-claims'),M=()=>st('pj-meta');
+const W=()=>st('pj-wd'),U=()=>st('pj-users'),C=()=>st('pj-claims'),M=()=>st('pj-meta');
 const J=(o,s=200,h={})=>new Response(JSON.stringify(o),{status:s,headers:{'content-type':'application/json','cache-control':'no-store',...h}});
 const sign=p=>crypto.createHmac('sha256',process.env.SESSION_SECRET).update(p).digest('base64url');
 const mk=u=>{const p=Buffer.from(JSON.stringify({u,e:Date.now()+7*864e5})).toString('base64url');return p+'.'+sign(p)};
@@ -12,7 +12,7 @@ const rd=t=>{try{const[p,s]=t.split('.');const a=Buffer.from(sign(p)),b=Buffer.f
 const hp=(pw,salt=crypto.randomBytes(16).toString('hex'))=>({salt,hash:crypto.scryptSync(pw,salt,64).toString('hex')});
 const same=(x,y)=>{const a=Buffer.from(x),b=Buffer.from(y);return a.length===b.length&&crypto.timingSafeEqual(a,b)};
 const chk=(pw,u)=>same(crypto.scryptSync(pw,u.salt,64).toString('hex'),u.hash);
-const fresh=name=>({name,pickles:500,pantry:0,harvested:0,jars:[],log:[],pic:''});
+const fresh=name=>({name,pickles:0,pantry:0,harvested:0,jars:[],log:[],pic:''});
 const pend=j=>Math.max(0,Math.min(Date.now(),j.start+DAYS*DAY)-j.last)*TYPES[j.type].daily/DAY;
 const note=(s,m)=>{s.log.unshift({m,t:Date.now()});s.log=s.log.slice(0,30)};
 const cookie=t=>({'set-cookie':`pj=${t}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=${t?604800:0}`});
@@ -50,7 +50,7 @@ export default async req=>{
  if(a==='collect'){const p=s.jars.reduce((x,j)=>x+pend(j),0);if(p<1)return J({error:'Nothing to pick yet'},400);s.jars.forEach(j=>j.last=Math.min(Date.now(),j.start+DAYS*DAY));s.pantry+=p;s.harvested+=p;note(s,'Picked '+Math.floor(p)+' pickles into the pantry');return out()}
  if(a==='buy'){const t=TYPES[b.id];if(!t)return J({error:'Unknown jar'},400);if(s.pickles<t.cost)return J({error:'Not enough pickles'},400);s.pickles-=t.cost;s.jars.push({type:b.id,start:Date.now(),last:Date.now(),uid:Date.now()});note(s,'Started '+b.id);return out()}
  if(a==='clearjar'){s.jars=s.jars.filter(j=>j.uid!==b.uid||Date.now()<j.start+DAYS*DAY);return out()}
- if(a==='withdraw'){const n=Math.floor(Number(b.amt));if(!(n>=1)||n>s.pantry)return J({error:'Not enough in the pantry'},400);s.pantry-=n;s.pickles+=n;note(s,'Took '+n+' pickles from the pantry');return out()}
+ if(a==='withdraw'){const n=Math.floor(Number(b.amt));if(!(n>=1)||n>s.pantry)return J({error:'Not enough in the pantry'},400);s.pantry-=n;s.pickles+=n;note(s,'Took '+n+' pickles from the pantry');const wid=Date.now();await W().setJSON(String(wid),{id:wid,by:me.username,name:s.name,amt:n});return out()}
  if(a==='name'){s.name=String(b.name||'').slice(0,16)||'Pickler';return out()}
  if(a==='pic'){const p=String(b.pic||'');if(p&&(!p.startsWith('data:image/')||p.length>60000))return J({error:'Picture too large'},400);s.pic=p;return out()}
  if(a==='claim'){
@@ -59,7 +59,7 @@ export default async req=>{
   if(proof&&(!proof.startsWith('data:image/')||proof.length>250000))return J({error:'Proof photo too large'},400);
   const id=Date.now();await C().setJSON(String(id),{id,by:me.username,name:s.name,amt,ev,proof,status:'pending',t:id});note(s,'Sent a claim for '+amt+' tournament tokens');return out();
  }
- if(a==='claims'){const all=await allClaims();return J({mine:all.filter(c=>c.by===me.username).slice(0,8).map(c=>({...c,proof:''})),pending:staff?all.filter(c=>c.status==='pending'):[]})}
+ if(a==='claims'){const all=await allClaims();const wds=staff?(await Promise.all((await W().list()).blobs.map(x=>W().get(x.key,{type:'json'})))).filter(Boolean).sort((x,y)=>y.id-x.id).slice(0,30):[];return J({mine:all.filter(c=>c.by===me.username).slice(0,8).map(c=>({...c,proof:''})),pending:staff?all.filter(c=>c.status==='pending'):[],done:staff?all.filter(c=>c.status!=='pending').slice(0,20).map(c=>({...c,proof:''})):[],wds})}
  if(a==='decide'){
   if(!staff)return J({error:'Facilitators only'},403);
   const c=await C().get(String(b.id),{type:'json'});if(!c||c.status!=='pending')return J({error:'Already handled'},409);
