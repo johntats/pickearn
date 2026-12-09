@@ -66,6 +66,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--lid);outline-of
 const DAY=86400000;
 const TYPES=[{id:'gherkin',tier:'Starter',name:'Gherkin',cost:100,daily:5,pct:5,days:30,c:'#6fbf4a'},{id:'cornichon',tier:'Starter',name:'Cornichon',cost:250,daily:15,pct:6,days:30,c:'#58ad3f'},{id:'spear',tier:'Advanced',name:'Dill Spear',cost:600,daily:42,pct:7,days:30,c:'#3f8f3a'},{id:'half',tier:'Advanced',name:'Half Sour',cost:1200,daily:96,pct:8,days:30,c:'#2f7a3a'},{id:'barrel',tier:'Premium',name:'Barrel Brine',cost:3000,daily:270,pct:9,days:30,c:'#1f6a3f'}];
 let U=null,S=null,C={mine:[],pending:[],done:[],wds:[]},ftab='dep',L=null,tab='home',tierSel='Starter',mode='login',claimOpen=false,booting=true;
+const nextB=()=>Math.floor((Date.now()+288e5)/DAY)*DAY+DAY-288e5;let nb=nextB();
 const T=id=>TYPES.find(t=>t.id===id);
 const f=n=>Math.floor(n).toLocaleString('en-US');
 const fd=(n,d=4)=>{const k=10**d;return(Math.floor(n*k)/k).toLocaleString('en-US',{minimumFractionDigits:d,maximumFractionDigits:d})};
@@ -120,16 +121,15 @@ auth(){return `<div class="hero" style="text-align:center">${mascot(80)}<h2 styl
 home(){
  const p=totalPending(),act2=S.jars.filter(j=>!done(j)),rate=act2.reduce((a,j)=>a+T(j.type).daily,0);
  return `<div class="hero"><div class="row" style="justify-content:flex-start;align-items:flex-start">${mascot(80)}<div class="say">Good day, ${esc(S.name)}! ${act2.length?'Your jars are brining.':'Grab a jar to get started.'}</div></div>
- <div class="big" style="font-size:40px" id="pend">${fd(p,6)}</div><div class="mute">pickles ready to pick</div><div class="mute" style="margin-top:8px">${act2.length} jar${act2.length==1?'':'s'} brining · ${f(rate)} pickles per day</div>
- <button class="btn" onclick="act('collect',{},()=>toast('Added to your pantry'))">Pick pickles</button></div><h2>Brining shelf</h2>
+ <div class="big" style="font-size:40px" id="pend">${fd(p,6)}</div><div class="mute">pickles earned today, added automatically at 11:59:59 PM (GMT+8)</div><div class="mute" style="margin-top:8px">${act2.length} jar${act2.length==1?'':'s'} brining · ${f(rate)} pickles per day</div></div><h2>Brining shelf</h2>
  ${S.jars.length?S.jars.map(j=>{const t=T(j.type),d=dayOf(j);return `<div class="card"><div class="row"><div class="row" style="justify-content:flex-start">${jarSvg(t.c)}<div><b>${t.name}</b><div class="mute">${done(j)?'Finished':'Day '+d+' of '+t.days}</div><div class="mute">Earned ${fd(ea(j)+pending(j))} of ${f(cap(j))} max</div></div></div><div style="text-align:right"><b style="color:var(--g)">+${f(t.daily)}</b><div class="mute">per day</div></div></div><div class="bar"><i style="width:${d/t.days*100}%"></i></div>${done(j)?`<div class="row"><span class="mute">Ready: ${fd(pending(j))}</span><button class="chip" onclick="act('clearjar',{uid:${j.uid}})">Clear jar</button></div>`:''}</div>`}).join(''):'<div class="card mute">No jars yet. Deposit tournament tokens on the Me tab, then buy a jar in the Shop.</div>'}
- <p class="note">Picked pickles go straight into your pantry, and your total counts pantry plus balance when you buy jars. A game day is a real 24 hours.</p>`},
+ <p class="note">Each day's pickles are added to your pantry automatically at 11:59:59 PM (GMT+8), and your total counts pantry plus balance when you buy jars. A game day is a real 24 hours.</p>`},
 shop(){return `<h2 style="margin-top:6px">Jar shop</h2><div class="tier">${['Starter','Advanced','Premium'].map(t=>`<button class="chip ${t===tierSel?'on':''}" onclick="tierSel='${t}';render()">${t}</button>`).join('')}</div>
  ${TYPES.filter(t=>t.tier===tierSel).map(t=>`<div class="card"><div class="row"><div class="row" style="justify-content:flex-start;gap:14px">${jarSvg(t.c)}<div><div style="font-size:20px;font-weight:600">${t.name}</div><div class="mute">${t.tier} jar</div></div></div><b style="font-size:20px">${pk(22)} ${f(t.cost)}</b></div>
  <div class="stats"><div>Daily<b>${f(t.daily)} · ${t.pct}%</b></div><div>Brines<b>${t.days} days</b></div><div>Total<b>${f(t.daily*t.days)}</b></div></div>
  <button class="btn sm" style="width:100%" ${S.pickles+S.pantry<t.cost?'disabled':''} onclick="act('buy',{id:'${t.id}'},()=>{tab='home';toast('${t.name} is brining')})">${S.pickles+S.pantry<t.cost?'Need '+f(t.cost-S.pickles-S.pantry)+' more':'Start this jar'}</button></div>`).join('')}`},
 me(){return `<h2 style="margin-top:6px">Me</h2><div class="id"><div style="color:#ffffffaa">@${esc(U.username)} · ${U.role}</div><div><input aria-label="Your name" value="${esc(S.name)}" onchange="act('name',{name:this.value})"><div style="margin-top:8px;color:#ffffffaa">${S.jars.length} jar${S.jars.length==1?'':'s'} on your shelf</div></div></div>
- <div class="stats" style="margin-top:12px"><div>Total<b>${fd(S.pickles+S.pantry)}</b></div><div>Pantry<b>${fd(S.pantry)}</b></div><div>Picked<b>${fd(S.harvested)}</b></div></div>
+ <div class="stats" style="margin-top:12px"><div>Total<b>${fd(S.pickles+S.pantry)}</b></div><div>Pantry<b>${fd(S.pantry)}</b></div><div>Earned<b>${fd(S.harvested)}</b></div></div>
  <h2>Club pickle picture</h2><div class="card"><div class="row" style="justify-content:flex-start;gap:14px"><span style="font-size:44px;line-height:1">${pk(56)}</span><p class="mute">Upload your club's pickle (PNG or JPG).</p></div><input id="pic" type="file" accept="image/png,image/jpeg" onchange="setPic(this)" hidden>
  <div class="row" style="gap:8px"><button class="btn sm" style="flex:1;margin-top:10px" onclick="$('pic').click()">Upload picture</button>${S.pic?`<button class="chip" style="margin-top:10px" onclick="act('pic',{pic:''})">Remove</button>`:''}</div></div>
  <h2>Pickle pantry</h2><div class="card"><div class="row"><span class="mute">In the pantry</span><b style="font-size:20px">${pk(22)} ${fd(S.pantry)}</b></div>
@@ -159,7 +159,7 @@ function render(){
  if(U.role!=='player')N.push(['fac','✅','Check']);if(U.role==='admin')N.push(['admin','🛠️','Admin']);
  nav.innerHTML=N.map(n=>`<button class="${n[0]===tab?'on':''}" onclick="go('${n[0]}')"><span>${n[1]}</span>${n[2]}</button>`).join('');
 }
-setInterval(()=>{const e=$('pend');if(e&&U&&tab==='home')e.textContent=fd(totalPending(),6)},100);
+setInterval(()=>{if(U&&Date.now()>=nb+1500){nb=nextB();api('me').then(m=>{if(m){U=m.user;S=m.state;render()}})}const e=$('pend');if(e&&U&&tab==='home')e.textContent=fd(totalPending(),6)},100);
 (async()=>{const m=await api('me');if(m){U=m.user;S=m.state}booting=false;render()})();
 </script>
 </body>
