@@ -1,7 +1,7 @@
 import {getStore} from "@netlify/blobs";
 import crypto from "node:crypto";
 export const config={path:"/api"};
-const TYPES={gherkin:{cost:100,daily:12},cornichon:{cost:250,daily:32},spear:{cost:600,daily:80},half:{cost:1200,daily:170},barrel:{cost:3000,daily:450}};
+const TYPES={gherkin:{cost:100,daily:5},cornichon:{cost:250,daily:15},spear:{cost:600,daily:42},half:{cost:1200,daily:96},barrel:{cost:3000,daily:270}};
 const DAY=60000,DAYS=30,ROLES=['player','facilitator','admin'];
 const st=n=>getStore({name:n,consistency:'strong'});
 const U=()=>st('pj-users'),C=()=>st('pj-claims'),M=()=>st('pj-meta');
@@ -47,7 +47,7 @@ export default async req=>{
  const s=me.state,save=()=>U().setJSON(me.username,me),out=async()=>{await save();return J({user:{username:me.username,role:me.role},state:s})};
  const staff=me.role!=='player',admin=me.role==='admin';
  if(a==='me')return out();
- if(a==='collect'){const p=s.jars.reduce((x,j)=>x+pend(j),0);if(p<1)return J({error:'Nothing to pick yet'},400);s.jars.forEach(j=>j.last=Math.min(Date.now(),j.start+DAYS*DAY));s.pickles+=p;s.harvested+=p;note(s,'Picked '+Math.floor(p)+' pickles');return out()}
+ if(a==='collect'){const p=s.jars.reduce((x,j)=>x+pend(j),0);if(p<1)return J({error:'Nothing to pick yet'},400);s.jars.forEach(j=>j.last=Math.min(Date.now(),j.start+DAYS*DAY));s.pantry+=p;s.harvested+=p;note(s,'Picked '+Math.floor(p)+' pickles into the pantry');return out()}
  if(a==='buy'){const t=TYPES[b.id];if(!t)return J({error:'Unknown jar'},400);if(s.pickles<t.cost)return J({error:'Not enough pickles'},400);s.pickles-=t.cost;s.jars.push({type:b.id,start:Date.now(),last:Date.now(),uid:Date.now()});note(s,'Started '+b.id);return out()}
  if(a==='clearjar'){s.jars=s.jars.filter(j=>j.uid!==b.uid||Date.now()<j.start+DAYS*DAY);return out()}
  if(a==='withdraw'){const n=Math.floor(Number(b.amt));if(!(n>=1)||n>s.pantry)return J({error:'Not enough in the pantry'},400);s.pantry-=n;s.pickles+=n;note(s,'Took '+n+' pickles from the pantry');return out()}
