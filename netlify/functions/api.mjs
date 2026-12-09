@@ -61,10 +61,10 @@ export default async req=>{
  if(a==='name'){s.name=String(b.name||'').slice(0,16)||'Pickler';return out()}
  if(a==='pic'){const p=String(b.pic||'');if(p&&(!p.startsWith('data:image/')||p.length>60000))return J({error:'Picture too large'},400);s.pic=p;return out()}
  if(a==='claim'){
-  const amt=Math.floor(Number(b.amt)),ev=String(b.ev||'').trim().slice(0,40),proof=String(b.proof||'');
-  if(!(amt>=1&&amt<=100000)||!ev)return J({error:'Enter the tokens and tournament'},400);
+  const amt=Math.floor(Number(b.amt)),proof=String(b.proof||'');
+  if(!(amt>=1&&amt<=100000))return J({error:'Enter the pickle amount'},400);
   if(proof&&(!proof.startsWith('data:image/')||proof.length>250000))return J({error:'Proof photo too large'},400);
-  const id=Date.now();await C().setJSON(String(id),{id,by:me.username,name:s.name,amt,ev,proof,status:'pending',t:id});note(s,'Sent a claim for '+amt+' tournament tokens');return out();
+  const id=Date.now();await C().setJSON(String(id),{id,by:me.username,name:s.name,amt,proof,status:'pending',t:id});note(s,'Sent a claim for '+amt+' pickles');return out();
  }
  if(a==='claims'){const all=await allClaims();const wds=staff?(await Promise.all((await W().list()).blobs.map(x=>W().get(x.key,{type:'json'})))).filter(Boolean).sort((x,y)=>y.id-x.id).slice(0,30):[];return J({mine:all.filter(c=>c.by===me.username).slice(0,8).map(c=>({...c,proof:''})),pending:staff?all.filter(c=>c.status==='pending'):[],done:staff?all.filter(c=>c.status!=='pending').slice(0,20).map(c=>({...c,proof:''})):[],wds})}
  if(a==='decide'){
@@ -72,7 +72,7 @@ export default async req=>{
   const c=await C().get(String(b.id),{type:'json'});if(!c||c.status!=='pending')return J({error:'Already handled'},409);
   if(c.by===me.username)return J({error:'You cannot approve your own claim'},403);
   c.status=b.ok?'approved':'rejected';c.by2=me.username;await C().setJSON(String(c.id),c);
-  if(b.ok){const t=await U().get(c.by,{type:'json'});if(t){t.state.pantry+=c.amt;note(t.state,'Facilitator approved '+c.amt+' tokens from '+c.ev);await U().setJSON(c.by,t)}}
+  if(b.ok){const t=await U().get(c.by,{type:'json'});if(t){t.state.pantry+=c.amt;note(t.state,'Facilitator approved '+c.amt+' pickles');await U().setJSON(c.by,t)}}
   return J({ok:1});
  }
  if(!admin)return J({error:'Admins only'},403);
