@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Pickle Jars</title>
+<meta name="claude:search" content="Pickle Jars is a free club game for pickleball players. Log in, start virtual pickle jars, pick pickles, deposit tournament tokens approved by a facilitator. Includes admin tools.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef5df;--card:#fbfff2;--ink:#1d3a22;--mute:#5d7a5f;--g:#3f8f3a;--g2:#2c6a2b;--lid:#f2b632;--brine:#d7ebb4;--line:#cfe2ad;--dark:#17301b;--red:#d9503f;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0f1d11;--card:#182a1b;--ink:#e8f5d8;--mute:#9bb99b;--brine:#21392a;--line:#2b4630;--dark:#0a140c}}
+:root[data-theme="dark"]{--bg:#0f1d11;--card:#182a1b;--ink:#e8f5d8;--mute:#9bb99b;--brine:#21392a;--line:#2b4630;--dark:#0a140c}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%}
+body{font-family:Fredoka,"Trebuchet MS",system-ui,sans-serif;background:var(--bg);color:var(--ink);display:flex;justify-content:center}
+#app{width:100%;max-width:430px;height:100%;position:relative;display:flex;flex-direction:column;background:var(--bg)}
+header{display:flex;justify-content:space-between;align-items:center;padding:14px 18px 6px}
+.logo{font-weight:700;font-size:24px;display:flex;gap:8px;align-items:center;color:var(--g2)}
+@media (prefers-color-scheme:dark){.logo{color:#9fdc7a}}
+.bal{background:var(--card);border:2px solid var(--line);border-radius:99px;padding:6px 14px;font-weight:600}
+main{flex:1;overflow-y:auto;padding:8px 18px 110px}
+h2{font-size:22px;margin:18px 0 8px}
+.hero{background:linear-gradient(160deg,var(--brine),var(--card));border:2px solid var(--line);border-radius:28px;padding:18px;position:relative;overflow:hidden}
+.hero .say{background:var(--card);border-radius:16px;padding:8px 12px;display:inline-block;font-size:14px;margin-left:8px;vertical-align:top;max-width:60%}
+.big{font-size:52px;font-weight:700;line-height:1;margin:12px 0 2px}
+.mute{color:var(--mute);font-size:14px}
+.btn{display:block;width:100%;border:0;border-radius:99px;background:var(--g);color:#fff;font:600 18px Fredoka,sans-serif;padding:15px;margin-top:14px;cursor:pointer;box-shadow:0 4px 0 var(--g2);transition:transform .1s}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 var(--g2)}
+.btn:disabled{background:var(--line);box-shadow:none;color:var(--mute);cursor:not-allowed}
+.btn.alt{background:var(--lid);box-shadow:0 4px 0 #b98a1c;color:#3a2a00}
+.btn.sm{display:inline-block;width:auto;padding:9px 18px;font-size:15px;margin-top:0}
+.card{background:var(--card);border:2px solid var(--line);border-radius:22px;padding:14px;margin-bottom:12px}
+.row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.bar{height:10px;background:var(--brine);border-radius:9px;overflow:hidden;margin:8px 0 4px}
+.bar i{display:block;height:100%;background:var(--g);border-radius:9px}
+.jar{width:54px;height:60px;flex:none}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0}
+.stats div{background:var(--brine);border-radius:14px;padding:8px;font-size:12px;color:var(--mute)}
+.stats b{display:block;color:var(--ink);font-size:15px}
+.tier{display:flex;gap:8px;margin-bottom:6px;overflow-x:auto}
+.chip{border:2px solid var(--line);background:var(--card);color:var(--ink);border-radius:99px;padding:7px 14px;font:500 14px Fredoka,sans-serif;cursor:pointer;white-space:nowrap}
+.chip.on{background:var(--g);color:#fff;border-color:var(--g)}
+nav{position:absolute;left:14px;right:14px;bottom:calc(12px + env(safe-area-inset-bottom,0px));background:var(--card);border:2px solid var(--line);border-radius:99px;display:flex;padding:6px;box-shadow:0 8px 24px rgba(0,0,0,.15)}
+nav button{flex:1;border:0;background:none;border-radius:99px;padding:8px 0;font:500 12px Fredoka,sans-serif;color:var(--mute);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
+nav button span{font-size:20px}
+nav button.on{background:var(--g);color:#fff}
+button:focus-visible,input:focus-visible{outline:3px solid var(--lid);outline-offset:2px}
+.id{background:linear-gradient(135deg,var(--dark),#2c6a2b);color:#fff;border-radius:26px;padding:20px;min-height:170px;display:flex;flex-direction:column;justify-content:space-between}
+.id input{background:transparent;border:0;border-bottom:2px solid #ffffff55;color:#fff;font:600 24px Fredoka,sans-serif;width:100%;padding:2px 0}
+.toast{position:absolute;left:50%;top:70px;transform:translateX(-50%);background:var(--dark);color:#fff;padding:10px 18px;border-radius:99px;font-size:15px;z-index:9;animation:pop .25s}
+@keyframes pop{from{opacity:0;transform:translate(-50%,-8px)}}
+.mascot{animation:bob 3s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-5px)}}
+@media (prefers-reduced-motion:reduce){.mascot,.toast{animation:none}}
+.note{font-size:12px;color:var(--mute);text-align:center;margin-top:14px}
+.in{width:100%;margin-top:8px;padding:12px 14px;border-radius:14px;border:2px solid var(--line);background:var(--bg);color:var(--ink);font:500 16px Fredoka,sans-serif}.err{color:var(--red);font-size:14px;margin-top:8px}</style>
+</head>
+<body>
+<div id="app">
+<header><div class="logo"><span id="logoPickle"></span>Pickle Jars</div><div class="bal" id="bal" hidden></div></header>
+<main id="main"></main>
+<nav id="nav"></nav>
+</div>
+<script>
+const DAY=60000;
+const TYPES=[{id:'gherkin',tier:'Starter',name:'Gherkin',cost:100,daily:12,days:30,c:'#6fbf4a'},{id:'cornichon',tier:'Starter',name:'Cornichon',cost:250,daily:32,days:30,c:'#58ad3f'},{id:'spear',tier:'Advanced',name:'Dill Spear',cost:600,daily:80,days:30,c:'#3f8f3a'},{id:'half',tier:'Advanced',name:'Half Sour',cost:1200,daily:170,days:30,c:'#2f7a3a'},{id:'barrel',tier:'Premium',name:'Barrel Brine',cost:3000,daily:450,days:30,c:'#1f6a3f'}];
+let U=null,S=null,C={mine:[],pending:[]},L=null,tab='home',tierSel='Starter',mode='login',claimOpen=false,booting=true;
+const T=id=>TYPES.find(t=>t.id===id);
+const f=n=>Math.floor(n).toLocaleString('en-US');
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const $=id=>document.getElementById(id);
+const pending=j=>{const t=T(j.type),end=j.start+t.days*DAY;return Math.max(0,Math.min(Date.now(),end)-j.last)*t.daily/DAY};
+const dayOf=j=>Math.min(T(j.type).days,Math.floor((Date.now()-j.start)/DAY));
+const done=j=>Date.now()>=j.start+T(j.type).days*DAY;
+const totalPending=()=>S.jars.reduce((a,j)=>a+pending(j),0);
+function toast(m){const d=document.createElement('div');d.className='toast';d.textContent=m;$('app').appendChild(d);setTimeout(()=>d.remove(),2200)}
+const mascot=(w=90)=>`<svg class="mascot" width="${w}" viewBox="0 0 100 120" aria-hidden="true"><ellipse cx="50" cy="112" rx="26" ry="5" fill="#0002"/><rect x="22" y="14" width="56" height="94" rx="28" fill="#5fb447"/><circle cx="40" cy="55" r="7" fill="#fff"/><circle cx="60" cy="55" r="7" fill="#fff"/><circle cx="41" cy="56" r="3.5" fill="#1d3a22"/><circle cx="61" cy="56" r="3.5" fill="#1d3a22"/><path d="M40 72q10 10 20 0" stroke="#1d3a22" stroke-width="3.5" fill="none" stroke-linecap="round"/><rect x="42" y="6" width="16" height="10" rx="4" fill="#f2b632"/></svg>`;
+const jarSvg=c=>`<svg class="jar" viewBox="0 0 54 60" aria-hidden="true"><rect x="8" y="2" width="38" height="9" rx="3" fill="#f2b632"/><rect x="5" y="10" width="44" height="48" rx="12" fill="#d7ebb4" stroke="#b6d28a" stroke-width="2"/><rect x="17" y="20" width="9" height="30" rx="4.5" fill="${c}"/><rect x="29" y="25" width="9" height="25" rx="4.5" fill="${c}"/></svg>`;
+$('logoPickle').innerHTML=mascot(26);
+const pk=(h=18)=>S&&S.pic?`<img src="${esc(S.pic)}" alt="" style="width:${h}px;height:${h}px;border-radius:50%;object-fit:cover;vertical-align:-3px">`:'🥒';
+async function api(a,d={}){
+ let r,j;try{r=await fetch('/api',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({action:a,...d})});j=await r.json()}catch(e){toast('Cannot reach the server');return null}
+ if(r.status===401&&a!=='login'){U=null;S=null;render();return null}
+ if(!r.ok){toast(j.error||'Something went wrong');return null}return j}
+async function act(a,d,after){const j=await api(a,d);if(j&&j.state){U=j.user;S=j.state}if(j&&after)after(j);render();return j}
+async function loadTab(){if(!U)return;if(tab==='me'||tab==='fac'){const c=await api('claims');if(c)C=c}if(tab==='admin'){const u=await api('users');if(u)L=u}}
+async function go(t){tab=t;claimOpen=false;await loadTab();render();$('main').scrollTop=0}
+async function auth(){
+ const username=$('u').value,password=$('p').value,name=mode==='register'&&$('n')?$('n').value:'';
+ const j=await api(mode,{username,password,name});if(!j)return;
+ const m=await api('me');if(m){U=m.user;S=m.state;tab='home';await loadTab()}render();
+}
+async function logout(){await api('logout');U=S=null;tab='home';render()}
+const moveOut=()=>{const n=$('amt').value;act('withdraw',{amt:n},()=>toast('Withdrew '+n))};
+function readImg(file,size,crop,q,cb){
+ if(!file)return;if(!/^image\/(png|jpeg)$/.test(file.type))return toast('Please choose a PNG or JPG');
+ const rd=new FileReader();rd.onload=()=>{const im=new Image();im.onload=()=>{const c=document.createElement('canvas'),x=c.getContext('2d');
+  if(crop){const m=Math.min(im.width,im.height);c.width=c.height=size;x.drawImage(im,(im.width-m)/2,(im.height-m)/2,m,m,0,0,size,size)}
+  else{const k=Math.min(1,size/Math.max(im.width,im.height));c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);x.drawImage(im,0,0,c.width,c.height)}
+  cb(c.toDataURL(q?'image/jpeg':'image/png',q||undefined))};im.onerror=()=>toast('Could not read that image');im.src=rd.result};rd.readAsDataURL(file)}
+const setPic=i=>readImg(i.files[0],96,true,0,p=>act('pic',{pic:p}));
+function sendClaim(){
+ const d={amt:$('camt').value,ev:$('cev').value};
+ const go2=proof=>act('claim',{...d,proof},()=>{claimOpen=false;toast('Sent to the facilitator');api('claims').then(c=>{if(c){C=c;render()}})});
+ const fl=$('cproof').files[0];fl?readImg(fl,360,false,.7,go2):go2('');
+}
+async function decide(id,ok){if(await api('decide',{id,ok})){const c=await api('claims');if(c)C=c;toast(ok?'Approved':'Rejected');render()}}
+async function adm(a,d,msg){if(await api(a,d)){L=await api('users');toast(msg);render()}}
+const views={
+auth(){return `<div class="hero" style="text-align:center">${mascot(80)}<h2 style="margin:6px 0">Pickle Jars</h2><p class="mute">A club game. Pickles are not money.</p></div>
+ <div class="card" style="margin-top:12px"><div class="tier"><button class="chip ${mode==='login'?'on':''}" onclick="mode='login';render()">Log in</button><button class="chip ${mode==='register'?'on':''}" onclick="mode='register';render()">Sign up</button></div>
+ <input class="in" id="u" placeholder="Username" aria-label="Username" autocapitalize="none" autocomplete="username">
+ ${mode==='register'?'<input class="in" id="n" maxlength="16" placeholder="Display name" aria-label="Display name">':''}
+ <input class="in" id="p" type="password" placeholder="Password (8+ characters)" aria-label="Password" autocomplete="${mode==='login'?'current-password':'new-password'}" onkeydown="if(event.key==='Enter')auth()">
+ <button class="btn" onclick="auth()">${mode==='login'?'Log in':'Create account'}</button></div>`},
+home(){
+ const p=totalPending(),act2=S.jars.filter(j=>!done(j)),rate=act2.reduce((a,j)=>a+T(j.type).daily,0);
+ return `<div class="hero"><div class="row" style="justify-content:flex-start;align-items:flex-start">${mascot(80)}<div class="say">Good day, ${esc(S.name)}! ${act2.length?'Your jars are brining.':'Grab a jar to get started.'}</div></div>
+ <div class="big" id="pend">${f(p)}</div><div class="mute">pickles ready to pick</div><div class="mute" style="margin-top:8px">${act2.length} jar${act2.length==1?'':'s'} brining · ${f(rate)} pickles per day</div>
+ <button class="btn" onclick="act('collect',{},()=>toast('Picked'))">Pick pickles</button></div><h2>Brining shelf</h2>
+ ${S.jars.length?S.jars.map(j=>{const t=T(j.type),d=dayOf(j);return `<div class="card"><div class="row"><div class="row" style="justify-content:flex-start">${jarSvg(t.c)}<div><b>${t.name}</b><div class="mute">${done(j)?'Finished':'Day '+d+' of '+t.days}</div></div></div><div style="text-align:right"><b style="color:var(--g)">+${f(t.daily)}</b><div class="mute">per day</div></div></div><div class="bar"><i style="width:${d/t.days*100}%"></i></div>${done(j)?`<div class="row"><span class="mute">Ready: ${f(pending(j))}</span><button class="chip" onclick="act('clearjar',{uid:${j.uid}})">Clear jar</button></div>`:''}</div>`}).join(''):'<div class="card mute">No jars yet. Open the Shop tab.</div>'}
+ <p class="note">A game day lasts 60 seconds. Pickles are just for fun.</p>`},
+shop(){return `<h2 style="margin-top:6px">Jar shop</h2><div class="tier">${['Starter','Advanced','Premium'].map(t=>`<button class="chip ${t===tierSel?'on':''}" onclick="tierSel='${t}';render()">${t}</button>`).join('')}</div>
+ ${TYPES.filter(t=>t.tier===tierSel).map(t=>`<div class="card"><div class="row"><div class="row" style="justify-content:flex-start;gap:14px">${jarSvg(t.c)}<div><div style="font-size:20px;font-weight:600">${t.name}</div><div class="mute">${t.tier} jar</div></div></div><b style="font-size:20px">${pk(22)} ${f(t.cost)}</b></div>
+ <div class="stats"><div>Daily<b>${f(t.daily)}</b></div><div>Brines<b>${t.days} days</b></div><div>Total<b>${f(t.daily*t.days)}</b></div></div>
+ <button class="btn sm" style="width:100%" ${S.pickles<t.cost?'disabled':''} onclick="act('buy',{id:'${t.id}'},()=>{tab='home';toast('${t.name} is brining')})">${S.pickles<t.cost?'Need '+f(t.cost-S.pickles)+' more':'Start this jar'}</button></div>`).join('')}`},
+me(){return `<h2 style="margin-top:6px">Me</h2><div class="id"><div style="color:#ffffffaa">@${esc(U.username)} · ${U.role}</div><div><input aria-label="Your name" value="${esc(S.name)}" onchange="act('name',{name:this.value})"><div style="margin-top:8px;color:#ffffffaa">${S.jars.length} jar${S.jars.length==1?'':'s'} on your shelf</div></div></div>
+ <div class="stats" style="margin-top:12px"><div>Pickles<b>${f(S.pickles)}</b></div><div>Pantry<b>${f(S.pantry)}</b></div><div>Picked<b>${f(S.harvested)}</b></div></div>
+ <h2>Club pickle picture</h2><div class="card"><div class="row" style="justify-content:flex-start;gap:14px"><span style="font-size:44px;line-height:1">${pk(56)}</span><p class="mute">Upload your club's pickle (PNG or JPG).</p></div><input id="pic" type="file" accept="image/png,image/jpeg" onchange="setPic(this)" hidden>
+ <div class="row" style="gap:8px"><button class="btn sm" style="flex:1;margin-top:10px" onclick="$('pic').click()">Upload picture</button>${S.pic?`<button class="chip" style="margin-top:10px" onclick="act('pic',{pic:''})">Remove</button>`:''}</div></div>
+ <h2>Pickle pantry</h2><div class="card"><div class="row"><span class="mute">In the pantry</span><b style="font-size:20px">${pk(22)} ${f(S.pantry)}</b></div>
+ <div class="row" style="gap:8px"><button class="btn sm" style="flex:1;margin-top:10px" onclick="claimOpen=!claimOpen;render()">Deposit pickle</button><button class="btn sm alt" style="flex:1;margin-top:10px" onclick="moveOut()">Withdraw pickle</button></div>
+ <input class="in" id="amt" type="number" min="1" inputmode="numeric" placeholder="Amount to withdraw" aria-label="Amount to withdraw">
+ ${claimOpen?`<div style="margin-top:12px;padding-top:12px;border-top:2px solid var(--line)"><b>Deposit tournament tokens</b><p class="mute">A facilitator checks your result, then the tokens go into your pantry.</p><input class="in" id="camt" type="number" min="1" placeholder="Tokens won" aria-label="Tokens won"><input class="in" id="cev" maxlength="40" placeholder="Tournament name" aria-label="Tournament name"><label class="mute" style="display:block;margin-top:8px">Proof photo (PNG or JPG)</label><input id="cproof" type="file" accept="image/png,image/jpeg" style="max-width:100%"><div class="row" style="gap:8px"><button class="btn sm" style="flex:1;margin-top:10px" onclick="sendClaim()">Send to facilitator</button><button class="chip" style="margin-top:10px" onclick="claimOpen=false;render()">Cancel</button></div></div>`:''}
+ ${C.mine.length?`<div style="margin-top:12px"><b>My deposits</b>${C.mine.map(c=>`<div class="row" style="padding:5px 0"><span>${f(c.amt)} · ${esc(c.ev)}</span><span class="mute">${{pending:'Waiting',approved:'Approved',rejected:'Rejected'}[c.status]}</span></div>`).join('')}</div>`:''}
+ <p class="note">Tournament tokens are club points with no cash value. They never leave the game.</p></div>
+ <h2>Activity</h2><div class="card">${S.log.length?S.log.map(l=>`<div class="row" style="padding:5px 0"><span>${esc(l.m)}</span><span class="mute">${new Date(l.t).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})}</span></div>`).join(''):'<span class="mute">Nothing yet.</span>'}</div>
+ <button class="btn alt" onclick="document.documentElement.dataset.theme=(document.documentElement.dataset.theme==='dark'?'light':'dark')">Switch light or dark</button><button class="btn" style="background:var(--red);box-shadow:0 4px 0 #9d3326" onclick="logout()">Log out</button>
+ <p class="note">Pickle Jars is just a game. Nothing here is money, and nothing can be bought, sold or cashed out.</p>`},
+fac(){return `<h2 style="margin-top:6px">Facilitator</h2><div class="card"><b>Pending deposits</b>${C.pending.map(c=>`<div style="padding:10px 0;border-top:2px solid var(--line)"><div class="row"><b>${esc(c.name)} (@${esc(c.by)})</b><span>${f(c.amt)} tokens</span></div><div class="mute">${esc(c.ev)} · ${new Date(c.t).toLocaleDateString()}</div>${c.proof?`<img src="${esc(c.proof)}" alt="Proof photo" style="max-width:100%;border-radius:12px;margin-top:6px">`:'<div class="mute">No proof photo</div>'}<div class="row" style="gap:8px"><button class="btn sm" style="flex:1;margin-top:8px" onclick="decide(${c.id},true)">Approve</button><button class="btn sm alt" style="flex:1;margin-top:8px" onclick="decide(${c.id},false)">Reject</button></div></div>`).join('')||'<p class="mute">Nothing waiting.</p>'}</div><p class="note">You cannot approve your own deposits.</p>`},
+admin(){if(!L)return '<p class="mute">Loading...</p>';return `<h2 style="margin-top:6px">Admin</h2><div class="card"><div class="row"><span>Sign-ups are <b>${L.open?'open':'closed'}</b></span><button class="chip" onclick="adm('setreg',{open:${!L.open}},'Saved')">${L.open?'Close':'Open'} sign-ups</button></div></div>
+ ${L.users.map(u=>`<div class="card"><div class="row"><div><b>${esc(u.name)}</b><div class="mute">@${esc(u.username)} · ${f(u.pickles)} pickles</div></div>${u.username===U.username?'<span class="mute">You</span>':`<select class="chip" aria-label="Role" onchange="adm('setrole',{username:'${u.username}',role:this.value},'Role saved')">${['player','facilitator','admin'].map(r=>`<option ${r===u.role?'selected':''}>${r}</option>`).join('')}</select>`}</div>
+ <div class="row" style="gap:8px;margin-top:8px"><button class="chip" onclick="const p=prompt('New password for ${u.username} (8+ characters)');if(p)adm('resetpw',{username:'${u.username}',password:p},'Password reset')">Reset password</button>${u.username===U.username?'':`<button class="chip" onclick="if(confirm('Delete ${u.username}?'))adm('deluser',{username:'${u.username}'},'Deleted')">Delete</button>`}</div></div>`).join('')}`}};
+function render(){
+ const nav=$('nav'),bal=$('bal');
+ if(booting){$('main').innerHTML='';nav.innerHTML='';return}
+ if(!U){bal.hidden=true;nav.innerHTML='';$('main').innerHTML=views.auth();return}
+ bal.hidden=false;bal.innerHTML=pk()+' '+f(S.pickles);
+ $('main').innerHTML=views[tab]();
+ const N=[['home','🏠','Home'],['shop','🫙','Shop'],['me','🪪','Me']];
+ if(U.role!=='player')N.push(['fac','✅','Check']);if(U.role==='admin')N.push(['admin','🛠️','Admin']);
+ nav.innerHTML=N.map(n=>`<button class="${n[0]===tab?'on':''}" onclick="go('${n[0]}')"><span>${n[1]}</span>${n[2]}</button>`).join('');
+}
+setInterval(()=>{const e=$('pend');if(e&&U&&tab==='home')e.textContent=f(totalPending())},250);
+(async()=>{const m=await api('me');if(m){U=m.user;S=m.state}booting=false;render()})();
+</script>
+</body>
+</html>
