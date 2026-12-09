@@ -2,7 +2,7 @@ import {getStore} from "@netlify/blobs";
 import crypto from "node:crypto";
 export const config={path:"/api"};
 const TYPES={gherkin:{cost:100,daily:5},cornichon:{cost:250,daily:15},spear:{cost:600,daily:42},half:{cost:1200,daily:96},barrel:{cost:3000,daily:270}};
-const DAY=60000,DAYS=30,ROLES=['player','facilitator','admin'];
+const DAY=86400000,DAYS=30,ROLES=['player','facilitator','admin'];
 const st=n=>getStore({name:n,consistency:'strong'});
 const W=()=>st('pj-wd'),U=()=>st('pj-users'),C=()=>st('pj-claims'),M=()=>st('pj-meta');
 const J=(o,s=200,h={})=>new Response(JSON.stringify(o),{status:s,headers:{'content-type':'application/json','cache-control':'no-store',...h}});
@@ -13,7 +13,9 @@ const hp=(pw,salt=crypto.randomBytes(16).toString('hex'))=>({salt,hash:crypto.sc
 const same=(x,y)=>{const a=Buffer.from(x),b=Buffer.from(y);return a.length===b.length&&crypto.timingSafeEqual(a,b)};
 const chk=(pw,u)=>same(crypto.scryptSync(pw,u.salt,64).toString('hex'),u.hash);
 const fresh=name=>({name,pickles:0,pantry:0,harvested:0,jars:[],log:[],pic:''});
-const pend=j=>Math.max(0,Math.min(Date.now(),j.start+DAYS*DAY)-j.last)*TYPES[j.type].daily/DAY;
+const cap=j=>TYPES[j.type].daily*DAYS;
+const ea=j=>j.earned??Math.max(0,Math.min(j.last,j.start+DAYS*DAY)-j.start)*TYPES[j.type].daily/DAY;
+const pend=j=>Math.max(0,Math.min(Math.max(0,Math.min(Date.now(),j.start+DAYS*DAY)-j.last)*TYPES[j.type].daily/DAY,cap(j)-ea(j)));
 const note=(s,m)=>{s.log.unshift({m,t:Date.now()});s.log=s.log.slice(0,30)};
 const cookie=t=>({'set-cookie':`pj=${t}; HttpOnly; Secure; SameSite=Lax; Path=/; Max-Age=${t?604800:0}`});
 const goodName=n=>/^[a-z0-9_]{3,20}$/.test(n);
@@ -47,10 +49,10 @@ export default async req=>{
  const s=me.state,save=()=>U().setJSON(me.username,me),out=async()=>{await save();return J({user:{username:me.username,role:me.role},state:s})};
  const staff=me.role!=='player',admin=me.role==='admin';
  if(a==='me')return out();
- if(a==='collect'){const p=s.jars.reduce((x,j)=>x+pend(j),0);if(p<1)return J({error:'Nothing to pick yet'},400);s.jars.forEach(j=>j.last=Math.min(Date.now(),j.start+DAYS*DAY));s.pantry+=p;s.harvested+=p;note(s,'Picked '+Math.floor(p)+' pickles into the pantry');return out()}
+ if(a==='collect'){const p=s.jars.reduce((x,j)=>x+pend(j),0);if(p<0.0001)return J({error:'Nothing to pick yet'},400);s.jars.forEach(j=>{j.earned=ea(j)+pend(j);j.last=Math.min(Date.now(),j.start+DAYS*DAY)});s.pantry+=p;s.harvested+=p;note(s,'Picked '+p.toFixed(4)+' pickles into the pantry');return out()}
  if(a==='buy'){const t=TYPES[b.id];if(!t)return J({error:'Unknown jar'},400);if(s.pickles+s.pantry<t.cost)return J({error:'Not enough pickles'},400);const fromB=Math.min(s.pickles,t.cost);s.pickles-=fromB;s.pantry-=t.cost-fromB;s.jars.push({type:b.id,start:Date.now(),last:Date.now(),uid:Date.now()});note(s,'Started '+b.id);return out()}
  if(a==='clearjar'){s.jars=s.jars.filter(j=>j.uid!==b.uid||Date.now()<j.start+DAYS*DAY);return out()}
- if(a==='withdraw'){const n=Math.floor(Number(b.amt));if(!(n>=1)||n>s.pantry)return J({error:'Not enough in the pantry'},400);s.pantry-=n;s.pickles+=n;note(s,'Took '+n+' pickles from the pantry');const wid=Date.now();await W().setJSON(String(wid),{id:wid,by:me.username,name:s.name,amt:n});return out()}
+ if(a==='withdraw'){const n=Math.floor(Number(b.amt)*100)/100;if(!(n>=0.01)||n>s.pantry+1e-9)return J({error:'Not enough in the pantry'},400);s.pantry=Math.max(0,s.pantry-n);s.pickles+=n;note(s,'Took '+n+' pickles from the pantry');const wid=Date.now();await W().setJSON(String(wid),{id:wid,by:me.username,name:s.name,amt:n});return out()}
  if(a==='name'){s.name=String(b.name||'').slice(0,16)||'Pickler';return out()}
  if(a==='pic'){const p=String(b.pic||'');if(p&&(!p.startsWith('data:image/')||p.length>60000))return J({error:'Picture too large'},400);s.pic=p;return out()}
  if(a==='claim'){
