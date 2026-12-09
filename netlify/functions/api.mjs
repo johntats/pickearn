@@ -48,7 +48,7 @@ export default async req=>{
  const staff=me.role!=='player',admin=me.role==='admin';
  if(a==='me')return out();
  if(a==='collect'){const p=s.jars.reduce((x,j)=>x+pend(j),0);if(p<1)return J({error:'Nothing to pick yet'},400);s.jars.forEach(j=>j.last=Math.min(Date.now(),j.start+DAYS*DAY));s.pantry+=p;s.harvested+=p;note(s,'Picked '+Math.floor(p)+' pickles into the pantry');return out()}
- if(a==='buy'){const t=TYPES[b.id];if(!t)return J({error:'Unknown jar'},400);if(s.pickles<t.cost)return J({error:'Not enough pickles'},400);s.pickles-=t.cost;s.jars.push({type:b.id,start:Date.now(),last:Date.now(),uid:Date.now()});note(s,'Started '+b.id);return out()}
+ if(a==='buy'){const t=TYPES[b.id];if(!t)return J({error:'Unknown jar'},400);if(s.pickles+s.pantry<t.cost)return J({error:'Not enough pickles'},400);const fromB=Math.min(s.pickles,t.cost);s.pickles-=fromB;s.pantry-=t.cost-fromB;s.jars.push({type:b.id,start:Date.now(),last:Date.now(),uid:Date.now()});note(s,'Started '+b.id);return out()}
  if(a==='clearjar'){s.jars=s.jars.filter(j=>j.uid!==b.uid||Date.now()<j.start+DAYS*DAY);return out()}
  if(a==='withdraw'){const n=Math.floor(Number(b.amt));if(!(n>=1)||n>s.pantry)return J({error:'Not enough in the pantry'},400);s.pantry-=n;s.pickles+=n;note(s,'Took '+n+' pickles from the pantry');const wid=Date.now();await W().setJSON(String(wid),{id:wid,by:me.username,name:s.name,amt:n});return out()}
  if(a==='name'){s.name=String(b.name||'').slice(0,16)||'Pickler';return out()}
